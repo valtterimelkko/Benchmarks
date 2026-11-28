@@ -4,12 +4,14 @@ After=docker.service network-online.target
 Requires=docker.service
 Wants=network-online.target
 
+# The static server runs the image's own binary (Caddy) on an unprivileged port,
+# so the container runs as nobody and drops every capability.
 [Service]
 Type=simple
 User=root
 WorkingDirectory=/root/benchmarks
 ExecStartPre=-/usr/bin/docker rm -f benchmarks-dashboard
-ExecStart=/usr/bin/docker run --name benchmarks-dashboard --network n8n-docker-caddy_default --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --tmpfs /data:rw,noexec,nosuid,size=16m --tmpfs /config:rw,noexec,nosuid,size=16m -v /root/benchmarks/public:/srv:ro -v /root/benchmarks/deploy/Caddyfile:/etc/caddy/Caddyfile:ro caddy:2.11.9 caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+ExecStart=/usr/bin/docker run --name benchmarks-dashboard --network n8n-docker-caddy_default --read-only --cap-drop=ALL --security-opt no-new-privileges --user 65534:65534 --tmpfs /tmp:rw,noexec,nosuid,size=16m --tmpfs /data:rw,noexec,nosuid,size=16m,uid=65534,gid=65534 --tmpfs /config:rw,noexec,nosuid,size=16m,uid=65534,gid=65534 -v /root/benchmarks/public:/srv:ro -v /root/benchmarks/deploy/Caddyfile:/etc/caddy/Caddyfile:ro caddy:2.11.9@sha256:e40b94d0a43b5ff69cb20568d73f10c70703df7b0ffc2298eb3d723cdc9d0bd1 caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
 ExecStop=/usr/bin/docker stop benchmarks-dashboard
 Restart=always
 RestartSec=5

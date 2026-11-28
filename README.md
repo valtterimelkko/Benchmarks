@@ -65,17 +65,21 @@ weekly timer
 
 The output is a simple static dashboard, so the repo is easy to self-host behind any static web server.
 
-**Robustness:** `benchmark_dashboard.update` refuses to overwrite an existing dashboard if fewer than **3** sources succeed — a transient upstream outage cannot clobber a good dashboard with mostly-empty output. Each collector runs independently; one source failing does not abort the update. See [`docs/SOURCES.md`](docs/SOURCES.md) and [`docs/MAINTAINER-RUNBOOK.md`](docs/MAINTAINER-RUNBOOK.md#robustness-behaviour).
+**Robustness:** responses are streamed into a byte cap and each source runs under a 180 s deadline (900 s for the whole run; see [`docs/TROUBLESHOOTING.md#fetch-hardening-byte-caps-and-deadlines`](docs/TROUBLESHOOTING.md#fetch-hardening-byte-caps-and-deadlines)). `benchmark_dashboard.update` refuses to overwrite an existing dashboard if fewer than **3** sources succeed — a transient upstream outage cannot clobber a good dashboard with mostly-empty output. Each collector runs independently; one source failing does not abort the update. See [`docs/SOURCES.md`](docs/SOURCES.md) and [`docs/MAINTAINER-RUNBOOK.md`](docs/MAINTAINER-RUNBOOK.md#robustness-behaviour).
 
 **Schema:** every parser returns `BenchmarkRow` (`rank`, `model`, `organization`, `score`, `score_unit`, `date`, `metadata`) and every collector returns `BenchmarkSnapshot` (`id`, `name`, `category`, `source_url`, `status` `ok`/`failed`, `rows`, `warning`/`error`). Normalised rows are persisted to `data/benchmarks.json` — see [`docs/SOURCES.md#normalised-row-schema`](docs/SOURCES.md#normalised-row-schema) and `benchmark_dashboard/models.py`.
 
 ## Quick start
 
-Install dependencies:
+Install dependencies (hash-pinned lock, generated from `requirements.in`):
 
 ```bash
-pip install -r requirements.txt
+uv pip install --require-hashes -r requirements.txt
+# or, without uv: pip install --require-hashes -r requirements.txt
 ```
+
+To change a dependency, edit `requirements.in` (and `pyproject.toml`) and regenerate the
+lock — the command is in [`docs/TROUBLESHOOTING.md#dependencies-regenerating-the-lock`](docs/TROUBLESHOOTING.md#dependencies-regenerating-the-lock).
 
 Run tests:
 
@@ -102,7 +106,7 @@ Fork this repo, then:
 ```bash
 git clone https://github.com/<you>/Benchmarks.git
 cd Benchmarks
-pip install -r requirements.txt
+pip install --require-hashes -r requirements.txt
 python3 -m benchmark_dashboard.update   # writes data/benchmarks.json + public/index.html
 python3 -m benchmark_dashboard.server --host 127.0.0.1 --port 8766  # open http://127.0.0.1:8766
 ```

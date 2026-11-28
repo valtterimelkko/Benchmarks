@@ -4,8 +4,10 @@ import io
 import json
 import re
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
+from urllib.parse import urljoin, urlsplit
 
 import openpyxl
 import pandas as pd
@@ -16,6 +18,75 @@ from .models import BenchmarkRow, BenchmarkSnapshot
 
 USER_AGENT = "letsautomate-benchmark-dashboard/0.1 (+private weekly dashboard)"
 TIMEOUT = 35
+
+# Hard caps on third-party response bodies. The updater runs unattended on a
+# shared host, so an oversized or hostile response must fail loudly rather than
+# be parsed into memory.
+MAX_TEXT_BYTES = 8 * 1024 * 1024
+MAX_BINARY_BYTES = 64 * 1024 * 1024
+MAX_METADATA_BYTES = 256 * 1024
+
+# Wall-clock budgets (connect/read timeouts do not bound a whole operation).
+SOURCE_DEADLINE_SECONDS = 180
+RUN_DEADLINE_SECONDS = 900
+
+# Hosts a discovered Hugging Face download URL may point at. Suffix matching is
+# on label boundaries, so 'huggingface.co.evil.example.com' is not accepted.
+ALLOWED_HF_HOST_SUFFIXES: tuple[str, ...] = ("huggingface.co", ".huggingface.co", ".hf.co")
+
+
+class FetchError(RuntimeError):
+    """Base class for a refused or failed outbound fetch."""
+
+
+class FetchTooLarge(FetchError):
+    """The response exceeded the byte cap for its content type."""
+
+
+class FetchDeadlineExceeded(FetchError):
+    """The per-source or whole-run deadline ran out."""
+
+
+class SourceWithdrawn(RuntimeError):
+    """The upstream publisher no longer offers this benchmark.
+
+    Retrying cannot help, so the collectors raise this instead of returning an
+    empty row list, and the dashboard shows the reason rather than a generic
+    parse failure.
+    """
+
+
+_deadline: float | None = None
+
+
+def _remaining_seconds() -> float | None:
+    """Seconds left in the active deadline window, or None when unbounded."""
+    if _deadline is None:
+        return None
+    return max(0.0, _deadline - time.monotonic())
+
+
+def _check_deadline() -> None:
+    remaining = _remaining_seconds()
+    if remaining is not None and remaining <= 0:
+        raise FetchDeadlineExceeded("The benchmark update ran out of its time budget")
+
+
+@contextmanager
+def fetch_deadline(seconds: float) -> Iterator[None]:
+    """Bound the work done inside the block by a wall-clock deadline.
+
+    Nested windows take the tightest deadline (a per-source fetch inside a
+    whole-run budget); the previous window is restored on exit.
+    """
+    global _deadline
+    previous = _deadline
+    candidate = time.monotonic() + max(0.0, float(seconds))
+    _deadline = candidate if previous is None else min(previous, candidate)
+    try:
+        yield
+    finally:
+        _deadline = previous
 
 
 ORG_PATTERNS = [
@@ -76,10 +147,18 @@ def _fetch_with_retry(
             if not rows:
                 raise ValueError("No parseable leaderboard rows found")
             return rows
+        except (FetchDeadlineExceeded, SourceWithdrawn):
+            raise
         except Exception as exc:  # noqa: BLE001
             last_exc = exc
             if attempt < len(delays):
-                time.sleep(delays[attempt])
+                delay = delays[attempt]
+                remaining = _remaining_seconds()
+                if remaining is not None and remaining <= delay:
+                    raise FetchDeadlineExceeded(
+                        f"No time left to retry after: {type(exc).__name__}: {exc}"
+                    ) from exc
+                time.sleep(delay)
     raise last_exc  # type: ignore[misc]
 
 
@@ -130,16 +209,85 @@ def as_float(value: Any) -> float | None:
     return float(match.group(0)) if match else None
 
 
-def fetch_text(url: str) -> str:
-    response = requests.get(url, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
-    response.raise_for_status()
-    return response.text
+def _declared_too_large(headers: Any, max_bytes: int) -> bool:
+    declared = headers.get("Content-Length") if hasattr(headers, "get") else None
+    if declared is None:
+        return False
+    try:
+        return int(declared) > max_bytes
+    except (TypeError, ValueError):
+        return False
 
 
-def fetch_bytes(url: str) -> bytes:
-    response = requests.get(url, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
-    response.raise_for_status()
-    return response.content
+def _read_body(response: Any, max_bytes: int, url: str) -> bytes:
+    """Stream a response body into memory, refusing anything past the cap."""
+    if _declared_too_large(response.headers, max_bytes):
+        raise FetchTooLarge(f"{url} declares a body larger than the {max_bytes} byte cap")
+    chunks: list[bytes] = []
+    total = 0
+    for chunk in response.iter_content(chunk_size=65536):
+        _check_deadline()
+        if not chunk:
+            continue
+        total += len(chunk)
+        if total > max_bytes:
+            raise FetchTooLarge(f"{url} exceeded the {max_bytes} byte cap")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _download(
+    url: str,
+    max_bytes: int,
+    *,
+    timeout: float = TIMEOUT,
+    validator: Callable[[str], str] | None = None,
+    max_redirects: int = 3,
+) -> bytes:
+    """Stream one URL into bytes, enforcing the cap, deadline and any host policy.
+
+    With a `validator`, redirects are not followed by requests itself: each hop's
+    Location is validated before it is requested, and hops are bounded.
+    """
+    _check_deadline()
+    if validator is None:
+        with requests.get(
+            url,
+            timeout=timeout,
+            headers={"User-Agent": USER_AGENT},
+            stream=True,
+            allow_redirects=True,
+        ) as response:
+            response.raise_for_status()
+            return _read_body(response, max_bytes, url)
+
+    target = validator(url)
+    for _hop in range(max_redirects + 1):
+        with requests.get(
+            target,
+            timeout=timeout,
+            headers={"User-Agent": USER_AGENT},
+            stream=True,
+            allow_redirects=False,
+        ) as response:
+            if response.is_redirect:
+                location = response.headers.get("Location")
+                if not location:
+                    raise FetchError(f"{target} redirected without a Location header")
+                target = validator(urljoin(target, location))
+                continue
+            response.raise_for_status()
+            return _read_body(response, max_bytes, target)
+    raise FetchError(f"{url} exceeded the {max_redirects} redirect limit")
+
+
+def fetch_text(url: str, *, max_bytes: int = MAX_TEXT_BYTES) -> str:
+    body = _download(url, max_bytes)
+    return body.decode("utf-8", errors="replace")
+
+
+def fetch_bytes(url: str, *, max_bytes: int = MAX_BINARY_BYTES) -> bytes:
+    return _download(url, max_bytes)
 
 
 def parse_deepswe_html(html: str) -> list[BenchmarkRow]:
@@ -179,7 +327,8 @@ def parse_deepswe_html(html: str) -> list[BenchmarkRow]:
     return rows
 
 
-def parse_terminal_html(html: str) -> list[BenchmarkRow]:
+def _parse_terminal_table(html: str) -> list[BenchmarkRow]:
+    """Parse a server-rendered Terminal-Bench leaderboard table."""
     soup = BeautifulSoup(html, "html.parser")
     table = soup.find("table")
     if table is None:
@@ -229,6 +378,131 @@ def parse_terminal_html(html: str) -> list[BenchmarkRow]:
             )
         )
     return rows
+
+
+def _terminal_rows_from_flight(html: str) -> list[BenchmarkRow]:
+    """Read Terminal-Bench rows out of the Next.js flight payload.
+
+    tbench.ai renders an empty skeleton table and streams the leaderboard as
+    `{"leaderboard": {...}, "rows": [...]}` inside the flight payload. Each row
+    carries `rank`, `metadata.*` display objects and `metrics.accuracy`.
+    """
+    payload = parse_next_flight_payload(html)
+    if not payload:
+        return []
+    leaderboard = _flight_json_value(payload, "leaderboard")
+    board_title = clean_text(leaderboard.get("title")) if isinstance(leaderboard, dict) else ""
+    rows: list[BenchmarkRow] = []
+    for entry in _iter_flight_objects(payload, "rows"):
+        rank_value = entry.get("rank")
+        metrics = entry.get("metrics") if isinstance(entry.get("metrics"), dict) else {}
+        metadata = entry.get("metadata") if isinstance(entry.get("metadata"), dict) else {}
+        score = as_float(metrics.get("accuracy"))
+        if score is None:
+            continue
+        model = _display_label(metadata.get("model_display")) or clean_text(metadata.get("model"))
+        agent = _display_label(metadata.get("agent_display")) or clean_text(metadata.get("agent"))
+        if not model:
+            continue
+        effort = clean_text(metadata.get("reasoning_effort"))
+        label = f"{model} [{effort}]" if effort else model
+        rows.append(
+            BenchmarkRow(
+                rank=int(rank_value) if isinstance(rank_value, int) else len(rows) + 1,
+                model=label,
+                organization=normalise_org(_display_label(metadata.get("model_org"))) or infer_org(model),
+                score=score,
+                score_unit="% accuracy",
+                date=clean_text(metadata.get("date")) or None,
+                metadata={
+                    "agent": agent,
+                    "agent_org": _display_label(metadata.get("agent_org")),
+                    "reasoning_effort": effort or None,
+                    "accuracy_ci95_half_width": metrics.get("accuracy_ci95_half_width"),
+                    "n_trials": metrics.get("n_trials"),
+                    "leaderboard_version": board_title or None,
+                },
+            )
+        )
+    rows.sort(key=lambda row: row.score, reverse=True)
+    for index, row in enumerate(rows, start=1):
+        row.rank = index
+    return rows
+
+
+def _display_label(value: Any) -> str:
+    """Return the `label` of an upstream `{url, label}` display object, else text."""
+    if isinstance(value, dict):
+        return clean_text(value.get("label"))
+    return clean_text(value)
+
+
+def _iter_flight_objects(payload: str, key: str) -> list[dict[str, Any]]:
+    """Return every object contained in an array-valued flight field `key`."""
+    value = _flight_json_value(payload, key)
+    if isinstance(value, list):
+        return [item for item in value if isinstance(item, dict)]
+    return []
+
+
+def parse_terminal_html(html: str) -> list[BenchmarkRow]:
+    """Parse the Terminal-Bench leaderboard, table first then flight payload."""
+    rows = _parse_terminal_table(html)
+    if rows:
+        return rows
+    return _terminal_rows_from_flight(html)
+
+
+def parse_next_flight_payload(html: str) -> str:
+    """Join the React Server Component flight chunks embedded in a Next.js page.
+
+    Next.js App Router streams its serialised payload as
+    `self.__next_f.push([1,"<chunk>"])` calls. Several upstream leaderboards
+    (Artificial Analysis, Terminal-Bench) no longer server-render their rows, so
+    the payload is the only place the data lives.
+    """
+    chunks: list[str] = []
+    for match in re.finditer(
+        r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', html, re.DOTALL
+    ):
+        try:
+            chunks.append(json.loads(match.group(1)))
+        except (json.JSONDecodeError, ValueError):
+            continue
+    return "".join(chunks)
+
+
+def _flight_json_value(payload: str, key: str) -> Any:
+    """Return the first JSON value (array or object) that follows `"key":`."""
+    for match in re.finditer(r'"' + re.escape(key) + r'":\s*([\[{])', payload):
+        start = match.start(1)
+        opener = payload[start]
+        closer = "]" if opener == "[" else "}"
+        depth = 0
+        in_string = False
+        escaped = False
+        for index in range(start, len(payload)):
+            char = payload[index]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+                continue
+            if char == '"':
+                in_string = True
+            elif char == opener:
+                depth += 1
+            elif char == closer:
+                depth -= 1
+                if depth == 0:
+                    try:
+                        return json.loads(payload[start : index + 1])
+                    except (json.JSONDecodeError, ValueError):
+                        break
+    return None
 
 
 def parse_benchlm_next_data(html: str, *, score_unit: str = "% score") -> list[BenchmarkRow]:
@@ -402,17 +676,65 @@ def parse_aa_gdpval_table(html: str) -> list[BenchmarkRow]:
     return rows
 
 
-def parse_aa_intelligence_index_ldjson(html: str) -> list[BenchmarkRow]:
-    """Parse the Artificial Analysis Intelligence Index from schema.org JSON-LD blocks.
+def _aa_rows_from_models(models: list[Any], *, score_key: str = "intelligenceIndex") -> list[BenchmarkRow]:
+    """Turn an AA `initialData`/`initialModels` array into ranked rows."""
+    rows: list[BenchmarkRow] = []
+    for item in models:
+        if not isinstance(item, dict):
+            continue
+        label = clean_text(item.get("name") or item.get("shortName"))
+        score = as_float(item.get(score_key))
+        if not label or score is None:
+            continue
+        creator = item.get("creator")
+        if isinstance(creator, dict):
+            creator = creator.get("name")
+        slug = clean_text(item.get("slug")) or None
+        rows.append(
+            BenchmarkRow(
+                rank=0,
+                model=label,
+                organization=normalise_org(clean_text(creator)) or infer_org(label),
+                score=round(score, 1),
+                score_unit="index points",
+                date=clean_text(item.get("releaseDate")) or None,
+                metadata={
+                    "details_url": f"https://artificialanalysis.ai/models/{slug}" if slug else None,
+                    "is_reasoning": item.get("isReasoning"),
+                    "open_weights": item.get("isOpenWeights"),
+                },
+            )
+        )
+    rows.sort(key=lambda row: row.score, reverse=True)
+    for index, row in enumerate(rows, start=1):
+        row.rank = index
+    return rows
 
-    The AA homepage embeds multiple <script type="application/ld+json"> Dataset
-    blocks. The headline composite is named 'Artificial Analysis Intelligence
-    Index' (score key 'intelligenceIndex'); a shorter 'Intelligence' dataset
-    (score key 'artificialAnalysisIntelligenceIndex') mirrors the same ranking
-    and acts as a fallback if AA renames the headline block. Names must match
-    exactly — e.g. 'Intelligence Index by Open Weights / Proprietary' is a
+
+def parse_aa_intelligence_index_ldjson(html: str) -> list[BenchmarkRow]:
+    """Parse the Artificial Analysis Intelligence Index.
+
+    AA used to publish the headline leaderboard in schema.org JSON-LD Dataset
+    blocks. Since the App Router rewrite the page server-renders no rows and the
+    JSON-LD blocks carry metadata only, so the scores live in the Next.js flight
+    payload as `"initialData": [...]` (homepage) or `"initialModels": [...]`
+    (`/leaderboards/models`), each model carrying `intelligenceIndex`.
+
+    The legacy JSON-LD path is kept as a fallback: the headline composite is
+    named 'Artificial Analysis Intelligence Index' (score key
+    'intelligenceIndex'), and the shorter 'Intelligence' dataset (score key
+    'artificialAnalysisIntelligenceIndex') mirrors the same ranking. Names must
+    match exactly — e.g. 'Intelligence Index by Open Weights / Proprietary' is a
     different cut of the data and must not be picked up.
     """
+    payload = parse_next_flight_payload(html)
+    if payload:
+        for key in ("initialData", "initialModels"):
+            models = _flight_json_value(payload, key)
+            if isinstance(models, list):
+                rows = _aa_rows_from_models(models)
+                if rows:
+                    return rows
     candidates = {
         "Artificial Analysis Intelligence Index": "intelligenceIndex",
         "Intelligence": "artificialAnalysisIntelligenceIndex",
@@ -561,7 +883,8 @@ def _snapshot(
 ) -> BenchmarkSnapshot:
     fetched_at = now_iso()
     try:
-        rows = _fetch_with_retry(fetcher)
+        with fetch_deadline(SOURCE_DEADLINE_SECONDS):
+            rows = _fetch_with_retry(fetcher)
         warning = _validate_snapshot(rows, min_rows=min_rows, score_range=score_range)
         return BenchmarkSnapshot(
             id=id,
@@ -616,16 +939,27 @@ def collect_deepswe() -> BenchmarkSnapshot:
     )
 
 
+_TERMINAL_BENCH_URLS: tuple[str, ...] = (
+    "https://www.tbench.ai/leaderboard/terminal-bench/2.1",
+    "https://www.tbench.ai/",
+)
+
+
 def collect_terminal_bench() -> BenchmarkSnapshot:
-    version_url = "https://www.tbench.ai/leaderboard/terminal-bench/2.1"
+    version_url = _TERMINAL_BENCH_URLS[0]
 
     def fetcher() -> list[BenchmarkRow]:
-        rows = parse_terminal_html(fetch_text(version_url))
-        if len(rows) < 5:
-            rows = parse_terminal_html(fetch_text("https://www.tbench.ai/leaderboard/terminal-bench/2.0"))
-            for row in rows:
-                row.metadata["fallback_version"] = "2.0"
-        return rows
+        # tbench.ai serves its live leaderboard (currently Terminal-Bench 4.1) and
+        # redirects the older version paths to it, so read the version from the
+        # page itself instead of trusting the requested URL.
+        for index, url in enumerate(_TERMINAL_BENCH_URLS):
+            rows = parse_terminal_html(fetch_text(url))
+            if rows:
+                if index > 0:
+                    for row in rows:
+                        row.metadata["fallback_source"] = url
+                return rows
+        return []
 
     return _snapshot(
         id="terminal_bench",
@@ -635,7 +969,12 @@ def collect_terminal_bench() -> BenchmarkSnapshot:
         source_url=version_url,
         methodology_url="https://www.tbench.ai/",
         authenticity="Real terminal execution is close to practical agent work. Public tasks and scaffold differences still create overfitting and comparability risks.",
-        update_strategy="Parse the official Terminal-Bench 2.1 table; if it becomes sparse/unavailable, use the official 2.0 table as a labelled fallback.",
+        update_strategy=(
+            "Parse the official tbench.ai leaderboard. The rows are no longer in a server-rendered table: "
+            "they arrive in the Next.js flight payload as a 'leaderboard' object plus 'rows', and the "
+            "version reported on the page (currently Terminal-Bench 4.1) is recorded per row as "
+            "'leaderboard_version'. The homepage is used as a labelled fallback if the versioned URL fails."
+        ),
         fetcher=fetcher,
         min_rows=3,
         score_range=(0.0, 100.0),
@@ -818,6 +1157,18 @@ def collect_aa_intelligence_index() -> BenchmarkSnapshot:
     )
 
 
+def _fetch_aa_agentic_index() -> list[BenchmarkRow]:
+    """Fetch and parse the AA Agentic Index, failing explicitly if AA withdrew it."""
+    rows = parse_aa_agentic_index_ldjson(fetch_text("https://artificialanalysis.ai/indexes"))
+    if rows:
+        return rows
+    raise SourceWithdrawn(
+        "Artificial Analysis no longer published an Agentic Index (its Data API reports "
+        "'artificial_analysis_agentic_index' as always null, and the former index page now redirects "
+        "to the Indexes overview). Tracking GDPval-AA and the Intelligence Index in the meantime."
+    )
+
+
 def collect_aa_agentic_index() -> BenchmarkSnapshot:
     return _snapshot(
         id="aa_agentic_index",
@@ -837,13 +1188,13 @@ def collect_aa_agentic_index() -> BenchmarkSnapshot:
             "alongside the underlying GDPval-AA and τ³-Banking results."
         ),
         update_strategy=(
-            "Fetch the official Artificial Analysis Agentic Index page during the dashboard's existing weekly "
-            "refresh and parse its schema.org Dataset JSON-LD block, matching the exact dataset name "
-            "'Artificial Analysis Agentic Index' and its 'score' field."
+            "Artificial Analysis withdrew this composite: its Data API documentation states that "
+            "'artificial_analysis_agentic_index' is null because AA no longer publishes an Agentic Index, "
+            "and the old page now redirects to the Indexes overview. The collector still looks for the "
+            "schema.org Dataset block and its 'score' field each run, so it recovers automatically if AA "
+            "republishes the index; otherwise it reports the withdrawal rather than a parse failure."
         ),
-        fetcher=lambda: parse_aa_agentic_index_ldjson(
-            fetch_text("https://artificialanalysis.ai/models/capabilities/agentic")
-        ),
+        fetcher=_fetch_aa_agentic_index,
         min_rows=10,
         score_range=(0.0, 100.0),
     )
@@ -879,30 +1230,92 @@ _HF_BCB_PARQUET_API = f"https://datasets-server.huggingface.co/parquet?dataset={
 _HF_BCB_REQUIRED_COLS = {"model", "size", "instruct"}
 
 
-def _fetch_hf_llb2_parquet() -> bytes:
-    """Discover the current Parquet URL via the datasets-server API and download it."""
-    meta = requests.get(_HF_LLB2_PARQUET_API, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
-    meta.raise_for_status()
-    files = meta.json().get("parquet_files", [])
-    if not files:
-        raise ValueError("No Parquet files listed by datasets-server for open-llm-leaderboard/contents")
-    url = files[0]["url"]
-    resp = requests.get(url, timeout=120, headers={"User-Agent": USER_AGENT})
-    resp.raise_for_status()
-    return resp.content
+def _validate_hf_parquet_url(url: str) -> str:
+    """Return `url` if it is an HTTPS URL on an expected Hugging Face host.
+
+    The datasets-server metadata is third-party input: a compromised or malformed
+    response must not turn the updater into an arbitrary outbound fetcher.
+    """
+    if not isinstance(url, str) or not url:
+        raise ValueError("Parquet metadata contained a missing or non-string URL")
+    parts = urlsplit(url)
+    if parts.scheme != "https":
+        raise ValueError(f"Refusing non-HTTPS Parquet URL: {url}")
+    if parts.username or parts.password:
+        raise ValueError("Refusing a Parquet URL that embeds credentials")
+    host = (parts.hostname or "").lower()
+    if not any(host == suffix or host.endswith(suffix if suffix.startswith(".") else "." + suffix) for suffix in ALLOWED_HF_HOST_SUFFIXES):
+        raise ValueError(f"Refusing a Parquet URL on an unexpected host: {host or url}")
+    return url
 
 
-def _fetch_bigcodebench_parquet() -> bytes:
-    """Discover the current BigCodeBench Parquet URL via datasets-server API and download it."""
-    meta = requests.get(_HF_BCB_PARQUET_API, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
-    meta.raise_for_status()
-    files = meta.json().get("parquet_files", [])
-    if not files:
-        raise ValueError("No Parquet files listed by datasets-server for bigcode/bigcodebench-results")
-    url = files[0]["url"]
-    resp = requests.get(url, timeout=60, headers={"User-Agent": USER_AGENT})
-    resp.raise_for_status()
-    return resp.content
+def _read_hf_parquet_metadata(
+    payload: str | bytes,
+    dataset: str,
+    *,
+    max_bytes: int = MAX_BINARY_BYTES,
+) -> tuple[str, int | None]:
+    """Validate a datasets-server /parquet response and return (url, declared size).
+
+    Fails closed on any unexpected shape: a changed metadata contract must surface
+    as a clear failure, never as a differently-aimed download.
+    """
+    try:
+        data = json.loads(payload)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"datasets-server metadata for {dataset} was not valid JSON") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"datasets-server metadata for {dataset} was not a JSON object")
+    files = data.get("parquet_files")
+    if not isinstance(files, list) or not files:
+        raise ValueError(f"No Parquet files listed by datasets-server for {dataset}")
+
+    def _field(entry: Any, key: str) -> Any:
+        return entry.get(key) if isinstance(entry, dict) else None
+
+    train_files = [entry for entry in files if _field(entry, "split") == "train"]
+    if not train_files:
+        raise ValueError(f"datasets-server metadata for {dataset} listed no 'train' split")
+    if len(train_files) > 1:
+        raise ValueError(
+            f"datasets-server metadata for {dataset} listed {len(train_files)} 'train' Parquet files; "
+            "the parser expects exactly one and multi-file datasets need an explicit merge rule"
+        )
+    entry = train_files[0]
+    url = _validate_hf_parquet_url(_field(entry, "url"))
+    size = _field(entry, "size")
+    if size is not None:
+        if not isinstance(size, int) or isinstance(size, bool):
+            raise ValueError(f"datasets-server metadata for {dataset} had a non-integer size")
+        if size > max_bytes:
+            raise FetchTooLarge(f"{dataset} Parquet file declares {size} bytes, over the {max_bytes} byte cap")
+    return url, size
+
+
+def fetch_hf_parquet(
+    metadata_url: str,
+    dataset: str,
+    *,
+    max_bytes: int = MAX_BINARY_BYTES,
+    timeout: float = TIMEOUT,
+) -> bytes:
+    """Discover a Hugging Face Parquet URL, validate it, then stream it within the cap."""
+    raw = _download(metadata_url, MAX_METADATA_BYTES, timeout=timeout)
+    url, declared = _read_hf_parquet_metadata(raw, dataset, max_bytes=max_bytes)
+    budget = max_bytes if declared is None else min(max_bytes, declared)
+    return _download(url, budget, timeout=max(timeout, 120), validator=_validate_hf_parquet_url)
+
+
+def _fetch_hf_llb2_parquet(*, max_bytes: int = MAX_BINARY_BYTES) -> bytes:
+    """Discover the current Parquet URL via the datasets-server API and download it safely."""
+    return fetch_hf_parquet(_HF_LLB2_PARQUET_API, "open-llm-leaderboard/contents", max_bytes=max_bytes)
+
+
+def _fetch_bigcodebench_parquet(*, max_bytes: int = MAX_BINARY_BYTES) -> bytes:
+    """Discover the current BigCodeBench Parquet URL and download it safely."""
+    return fetch_hf_parquet(
+        _HF_BCB_PARQUET_API, "bigcode/bigcodebench-results", max_bytes=max_bytes, timeout=60
+    )
 
 
 def parse_bigcodebench_parquet(
@@ -1195,4 +1608,5 @@ def collect_all() -> list[BenchmarkSnapshot]:
         collect_bigcodebench_under10b,
         collect_bigcodebench_10to20b,
     ]
-    return [collector() for collector in collectors]
+    with fetch_deadline(RUN_DEADLINE_SECONDS):
+        return [collector() for collector in collectors]
