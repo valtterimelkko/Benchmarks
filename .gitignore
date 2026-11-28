@@ -30,6 +30,7 @@ credentials/
 
 # Logs and runtime scratch files
 logs/
+.update.lock
 *.log
 *.tmp
 *.bak
