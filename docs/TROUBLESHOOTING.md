@@ -173,6 +173,65 @@ gh auth status
 ssh -T git@github.com
 ```
 
+## Dependencies: regenerating the lock
+
+`requirements.txt` is a hash-pinned lock generated from `requirements.in` with
+[`uv`](https://docs.astral.sh/uv/). Do not hand-edit `requirements.txt`.
+
+```bash
+# 1. Bump a floor or add a dependency in requirements.in (and pyproject.toml).
+# 2. Regenerate the lock. Never inside a shared worktree: run it in a scratch copy.
+cp requirements.in /tmp/deps/ && cd /tmp/deps
+uv pip compile requirements.in --generate-hashes --python-version 3.12 \
+    --no-emit-index-url -o requirements.txt
+cp requirements.txt <repo>/requirements.txt
+```
+
+Then install and test with hashes enforced:
+
+```bash
+uv pip install --require-hashes -r requirements.txt
+python3 -m pytest -q
+```
+
+`tests/test_dependency_pins.py` fails if a requirement is unpinned or unhashed, if
+one of the parser packages (`openpyxl`, `pyarrow`, `pandas`, `beautifulsoup4`,
+`requests`) loses its explicit floor, or if the regeneration command disappears
+from the lock header.
+
+## Fetch hardening (byte caps and deadlines)
+
+Third-party responses are streamed into a byte cap and parsed under a deadline:
+
+- `MAX_TEXT_BYTES` (8 MiB) for HTML/JSON, `MAX_BINARY_BYTES` (64 MiB) for
+  XLSX/Parquet, `MAX_METADATA_BYTES` (256 KiB) for the datasets-server metadata.
+  Exceeding a cap raises `FetchTooLarge` and the source is marked `failed`.
+- `SOURCE_DEADLINE_SECONDS` (180 s) per collector and `RUN_DEADLINE_SECONDS`
+  (900 s) for the whole run; exceeding one raises `FetchDeadlineExceeded`.
+- The Parquet URL returned by the datasets-server is validated before use: it must
+  be HTTPS on a Hugging Face host, redirects are followed manually and re-validated
+  per hop (max 3), credentials in the URL are refused, more than one `train`
+  Parquet file is a deliberate failure, and an unexpected metadata shape fails
+  closed.
+- `systemd/benchmarks-dashboard-update.service` bounds the process with
+  `MemoryMax=2G`, `MemoryHigh=1536M`, `CPUQuota=200%` and `TimeoutStartSec=20min`.
+
+The bypass knobs are keyword arguments (`fetch_text(url, max_bytes=…)`,
+`fetch_bytes(url, max_bytes=…)`), so tests and fixtures can use small caps.
+
+## Updater locking and publication boundary
+
+- The updater takes an exclusive `flock` on `.update.lock` for the whole run. A
+  manual run overlapping the systemd timer run fails immediately with
+  `UpdateLockedError` instead of corrupting a snapshot; the manual run then simply
+  waits for the next window.
+- Snapshots are written through a unique temporary file per writer and
+  `os.replace()`d, so concurrent writers can never share a `.tmp` path.
+- `--commit` refuses to run at all (`PushRefusedError`) when the branch has no
+  upstream or carries local commits beyond it (`git rev-list --count @{u}..HEAD`
+  > 0), and pushes the explicit refspec `HEAD:refs/heads/<upstream branch>`, so
+  only the snapshot commit can ever be published.
+
 ## Adding parser fixes safely
 
 1. Write or update a failing test in `tests/test_sources.py` with a small fixture for the new upstream shape.

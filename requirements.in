@@ -1,0 +1,12 @@
+# Direct runtime dependencies, with explicit floors (and tested-major ceilings).
+# Regenerate the hash-pinned lock with:
+#   uv pip compile requirements.in --generate-hashes --python-version 3.12 \
+#       --no-emit-index-url -o requirements.txt
+beautifulsoup4>=4.13.4,<5
+openpyxl>=3.1.5,<4
+pandas>=2.2.3,<3
+pyarrow>=17.0.0,<27
+requests>=2.32.4,<3
+
+# Test-only.
+pytest>=8.3.4,<10

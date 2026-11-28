@@ -76,19 +76,26 @@ Maintenance warning:
 ### 3. Terminal-Bench
 
 - Dashboard ID: `terminal_bench`
-- Primary source: `https://www.tbench.ai/leaderboard/terminal-bench/2.1`
-- Fallback source: `https://www.tbench.ai/leaderboard/terminal-bench/2.0`
+- Primary source: `https://www.tbench.ai/leaderboard/terminal-bench/2.1` (redirects to the live version)
+- Fallback source: `https://www.tbench.ai/` (labelled `fallback_source` per row)
 - Parser: `parse_terminal_html()`
 
 Logic:
 
-- Parse the first HTML table.
-- Expected columns: Rank, Agent, Model, Date, Agent Org, Model Org, Accuracy.
-- If the 2.1 table has fewer than 5 rows, fetch 2.0 as a labelled fallback.
+- Try the server-rendered table first (`_parse_terminal_table()`), which still works for any static
+  capture: Rank, Agent, Model, Date, Agent Org, Model Org, Accuracy.
+- Current tbench.ai renders an **empty skeleton table** and streams the leaderboard in the Next.js
+  flight payload (`self.__next_f.push([1,"…"])` chunks) as `"leaderboard": {…}` plus `"rows": [ … ]`.
+  `_terminal_rows_from_flight()` joins those chunks (`parse_next_flight_payload()`), reads `metrics.accuracy`
+  and the `metadata.model_display` / `metadata.agent_display` label objects, and records the leaderboard
+  title (currently `Terminal-Bench 4.1`) per row as `leaderboard_version`.
+- The versioned URL paths redirect to whichever leaderboard is current, so the version is taken from the
+  page, not from the requested URL.
 
 Maintenance warning:
 
 - Terminal-Bench rows combine agent scaffold and model. Do not present this as pure model capability.
+- Fixture: `tests/fixtures/tbench_leaderboard.html`.
 
 ### 4. BrowseComp
 
@@ -182,28 +189,50 @@ Logic:
 - Sort descending by score, assign ranks, round to 1 decimal, make `detailsUrl` absolute, extract the index version (e.g. `v4.1`) from the dataset description into row metadata.
 - Organisation is inferred from the model label via `infer_org()`; genuinely unknown orgs (e.g. new labs) render as `Unknown` rather than being guessed.
 
+Current shape (since the AA App Router rewrite, verified 2026-11-28):
+
+- The homepage no longer server-renders leaderboard rows, and the JSON-LD `Dataset` blocks carry
+  metadata only (`variableMeasured`, `description`, no `data` array).
+- The scores live in the Next.js flight payload: the homepage embeds `"initialData": [ … ]` and
+  `/leaderboards/models` embeds `"initialModels": [ … ]`, each entry carrying `name`,
+  `intelligenceIndex`, `slug`, `releaseDate`, `creator` and `isOpenWeights`.
+- The parser therefore tries the flight arrays first (`initialData`, then `initialModels`) and falls
+  back to the legacy JSON-LD shape, which still works for static captures and if AA restores it.
+
 Maintenance warning:
 
-- The JSON-LD blocks are AA's own machine-readable export and quite stable, but if rows disappear, check whether the dataset `name` or score key changed (`grep -o 'intelligenceIndex[^,}]*'` on the saved HTML). The component evaluations (and the index version) change over time — the description text in `collect_aa_intelligence_index()` may need refreshing when AA bumps the version.
+- If rows disappear, first check whether the flight field was renamed: save the page and run
+  `grep -o '"initial[A-Za-z]*":' page.html`, then `grep -o '"intelligenceIndex":[^,]*' page.html`.
+  The component evaluations (and the index version) change over time — the description text in
+  `collect_aa_intelligence_index()` may need refreshing when AA bumps the version.
+- Fixtures: `tests/fixtures/aa_homepage_models.html`, `tests/fixtures/aa_leaderboards_models.html`.
 
 ### 9. Artificial Analysis Agentic Index
 
 - Dashboard ID: `aa_agentic_index`
-- Source: `https://artificialanalysis.ai/models/capabilities/agentic`
+- Status: **withdrawn upstream** — expected to be `failed` with a `SourceWithdrawn` reason
+- Former source: `https://artificialanalysis.ai/models/capabilities/agentic` (now redirects to `/indexes`)
 - Methodology: `https://artificialanalysis.ai/methodology/capability-indices`
 - Parser: `parse_aa_agentic_index_ldjson()`
 
 Logic:
 
-- Fetch the official Artificial Analysis Agentic Index page during the same weekly update run as every other dashboard source.
-- Parse the exact schema.org `Dataset` block named `Artificial Analysis Agentic Index` and its `score` field.
-- The index is an equal-weighted composite of GDPval-AA v2 and τ³-Banking, measuring tool use, planning, autonomy and complex problem solving.
-- Sort descending by index points, assign ranks, round to one decimal place, and make each model's `detailsUrl` absolute.
+- Artificial Analysis no longer publishes an Agentic Index. Its Data API documentation states that
+  `artificial_analysis_agentic_index` (like `artificial_analysis_coding_index`) "is always null:
+  Artificial Analysis no longer publishes a Coding Index or an Agentic Index", and the former page
+  redirects to the Indexes overview.
+- `_fetch_aa_agentic_index()` still looks for the exact schema.org `Dataset` block named
+  `Artificial Analysis Agentic Index` on `/indexes` every run, so the collector recovers automatically
+  if AA republishes it, and raises `SourceWithdrawn` (no retries) otherwise so the card shows the reason
+  rather than a generic parse failure.
+- The card keeps its provenance and description so a reader can see what was tracked; GDPval-AA and the
+  Intelligence Index carry the agentic signal in the meantime.
 
 Maintenance warning:
 
-- The page also publishes separate cost, time and output-token Dataset blocks. Keep exact dataset-name matching so those metrics cannot become leaderboard rows. If the source changes, inspect the JSON-LD block for a renamed score field or dataset name before changing the parser.
-- This collector is part of `collect_all()` and therefore follows the existing Monday weekly systemd timer; it has no separate refresh schedule.
+- Re-check the AA Data API documentation page (`https://artificialanalysis.ai/data-api/docs`) before
+  assuming this is parser drift. If AA ever republishes the index, the existing parser should pick it up
+  and the collector needs no change.
 
 ## Adding or replacing a benchmark
 

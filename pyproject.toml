@@ -3,7 +3,13 @@ name = "benchmarks-dashboard"
 version = "0.1.0"
 description = "Private weekly LLM/agent benchmark dashboard"
 requires-python = ">=3.12"
-dependencies = ["requests", "beautifulsoup4", "openpyxl", "pyarrow", "pandas"]
+dependencies = [
+    "beautifulsoup4>=4.13.4,<5",
+    "openpyxl>=3.1.5,<4",
+    "pandas>=2.2.3,<3",
+    "pyarrow>=17.0.0,<27",
+    "requests>=2.32.4,<3",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
