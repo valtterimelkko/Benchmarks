@@ -181,7 +181,7 @@ ssh -T git@github.com
 ```bash
 # 1. Bump a floor or add a dependency in requirements.in (and pyproject.toml).
 # 2. Regenerate the lock. Never inside a shared worktree: run it in a scratch copy.
-cp requirements.in /tmp/deps/ && cd /tmp/deps
+mkdir -p /tmp/deps && cp requirements.in /tmp/deps/ && cd /tmp/deps
 uv pip compile requirements.in --generate-hashes --python-version 3.12 \
     --no-emit-index-url -o requirements.txt
 cp requirements.txt <repo>/requirements.txt
