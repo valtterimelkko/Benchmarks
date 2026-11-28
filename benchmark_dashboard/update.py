@@ -134,7 +134,9 @@ def ensure_ready_to_publish(repo: Path) -> tuple[str, str]:
         )
     ahead = commits_ahead_of_upstream(repo)
     if ahead is None:
-        raise PushRefusedError(f"Refusing to publish: cannot count commits ahead of @{u} in {repo}")
+        raise PushRefusedError(
+            f"Refusing to publish: cannot count commits ahead of the upstream of {repo}"
+        )
     if ahead > 0:
         raise PushRefusedError(
             f"Refusing to publish: {ahead} local commit(s) ahead of {upstream[0]}/{upstream[1]}. "

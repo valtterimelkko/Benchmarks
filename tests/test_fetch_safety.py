@@ -5,7 +5,7 @@ Audit findings benchmarks#1 (unbounded third-party responses) and benchmarks#4
 """
 
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 

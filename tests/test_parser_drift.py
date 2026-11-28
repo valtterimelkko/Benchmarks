@@ -6,10 +6,7 @@ shape, so the collectors reported `No parseable leaderboard rows found`.
 """
 
 import json
-import re
 from pathlib import Path
-
-import pytest
 
 from benchmark_dashboard import sources
 from benchmark_dashboard.sources import (
