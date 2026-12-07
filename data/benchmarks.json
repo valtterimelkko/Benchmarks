@@ -5,7 +5,7 @@
       "category": "Coding agents",
       "description": "Long-horizon software engineering tasks written from scratch across active repositories.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:37Z",
+      "fetched_at": "2026-12-07T07:28:01Z",
       "id": "deep_swe",
       "methodology_url": "https://deepswe.datacurve.ai/blog",
       "name": "DeepSWE",
@@ -471,7 +471,7 @@
       "category": "Composite intelligence",
       "description": "Artificial Analysis Intelligence Index — a composite of 9 evaluations run independently by Artificial Analysis rather than self-reported by labs: GDPval-AA (professional deliverables), τ³-Banking (agentic tool use), Terminal-Bench (terminal tasks), SciCode (scientific coding), Humanity's Last Exam and GPQA Diamond (frontier knowledge), CritPt (physics research), AA-Omniscience (knowledge/hallucination) and AA-LCR (long-context retrieval). Higher is better.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:37Z",
+      "fetched_at": "2026-12-07T07:28:01Z",
       "id": "aa_intelligence_index",
       "methodology_url": "https://artificialanalysis.ai/methodology/intelligence-benchmarking",
       "name": "AA Intelligence Index",
@@ -607,6 +607,19 @@
           "score_unit": "index points"
         },
         {
+          "date": "2026-12-03",
+          "metadata": {
+            "details_url": "https://artificialanalysis.ai/models/minimax-m4",
+            "is_reasoning": true,
+            "open_weights": false
+          },
+          "model": "MiniMax-M4",
+          "organization": "MiniMax",
+          "rank": 11,
+          "score": 46.7,
+          "score_unit": "index points"
+        },
+        {
           "date": "2026-10-23",
           "metadata": {
             "details_url": "https://artificialanalysis.ai/models/kimi-k3-1-pro",
@@ -615,7 +628,7 @@
           },
           "model": "Kimi K3.1 Pro",
           "organization": "Kimi",
-          "rank": 11,
+          "rank": 12,
           "score": 46.6,
           "score_unit": "index points"
         },
@@ -628,7 +641,7 @@
           },
           "model": "Muse Wonder (Max)",
           "organization": "Meta",
-          "rank": 12,
+          "rank": 13,
           "score": 43.7,
           "score_unit": "index points"
         },
@@ -641,8 +654,47 @@
           },
           "model": "Qwen4 Max",
           "organization": "Alibaba",
-          "rank": 13,
+          "rank": 14,
           "score": 42.8,
+          "score_unit": "index points"
+        },
+        {
+          "date": "2026-12-02",
+          "metadata": {
+            "details_url": "https://artificialanalysis.ai/models/glm-5-4",
+            "is_reasoning": true,
+            "open_weights": false
+          },
+          "model": "GLM-5.4 (Max)",
+          "organization": "Z AI",
+          "rank": 15,
+          "score": 41.7,
+          "score_unit": "index points"
+        },
+        {
+          "date": "2026-11-30",
+          "metadata": {
+            "details_url": "https://artificialanalysis.ai/models/step-5",
+            "is_reasoning": true,
+            "open_weights": false
+          },
+          "model": "Step 5",
+          "organization": "StepFun",
+          "rank": 16,
+          "score": 40.4,
+          "score_unit": "index points"
+        },
+        {
+          "date": "2026-12-01",
+          "metadata": {
+            "details_url": "https://artificialanalysis.ai/models/amazon-ergo",
+            "is_reasoning": true,
+            "open_weights": true
+          },
+          "model": "Amazon Ergo",
+          "organization": "Amazon",
+          "rank": 17,
+          "score": 38.0,
           "score_unit": "index points"
         },
         {
@@ -654,7 +706,7 @@
           },
           "model": "Claude Haiku 5.5 (Max)",
           "organization": "Anthropic",
-          "rank": 14,
+          "rank": 18,
           "score": 36.5,
           "score_unit": "index points"
         },
@@ -667,7 +719,7 @@
           },
           "model": "Muse Ember (Max)",
           "organization": "Meta",
-          "rank": 15,
+          "rank": 19,
           "score": 36.1,
           "score_unit": "index points"
         },
@@ -680,7 +732,7 @@
           },
           "model": "Grok 4.7 (Xhigh)",
           "organization": "SpaceXAI",
-          "rank": 16,
+          "rank": 20,
           "score": 35.4,
           "score_unit": "index points"
         },
@@ -693,7 +745,7 @@
           },
           "model": "Tencent Hy4",
           "organization": "Tencent",
-          "rank": 17,
+          "rank": 21,
           "score": 34.6,
           "score_unit": "index points"
         },
@@ -706,21 +758,8 @@
           },
           "model": "DeepSeek V4.1 Flash 1017 (Max)",
           "organization": "DeepSeek",
-          "rank": 18,
+          "rank": 22,
           "score": 32.4,
-          "score_unit": "index points"
-        },
-        {
-          "date": "2026-08-18",
-          "metadata": {
-            "details_url": "https://artificialanalysis.ai/models/glm-5-3",
-            "is_reasoning": true,
-            "open_weights": true
-          },
-          "model": "GLM-5.3 (Max)",
-          "organization": "Z AI",
-          "rank": 19,
-          "score": 31.6,
           "score_unit": "index points"
         },
         {
@@ -732,7 +771,7 @@
           },
           "model": "ERNIE 5.5 Flash Preview",
           "organization": "Baidu",
-          "rank": 20,
+          "rank": 23,
           "score": 31.3,
           "score_unit": "index points"
         },
@@ -745,21 +784,8 @@
           },
           "model": "Inkling 2 Small",
           "organization": "Thinking Machines",
-          "rank": 21,
+          "rank": 24,
           "score": 30.7,
-          "score_unit": "index points"
-        },
-        {
-          "date": "2026-09-21",
-          "metadata": {
-            "details_url": "https://artificialanalysis.ai/models/mimo-v2-6-pro",
-            "is_reasoning": true,
-            "open_weights": true
-          },
-          "model": "MiMo-V2.6-Pro",
-          "organization": "Xiaomi",
-          "rank": 22,
-          "score": 29.9,
           "score_unit": "index points"
         },
         {
@@ -771,7 +797,7 @@
           },
           "model": "GPT-6 Luna (Max)",
           "organization": "OpenAI",
-          "rank": 23,
+          "rank": 25,
           "score": 27.9,
           "score_unit": "index points"
         },
@@ -784,21 +810,21 @@
           },
           "model": "Mistral Large 4 (High)",
           "organization": "Mistral",
-          "rank": 24,
+          "rank": 26,
           "score": 26.1,
           "score_unit": "index points"
         },
         {
-          "date": "2026-08-14",
+          "date": "2026-12-04",
           "metadata": {
-            "details_url": "https://artificialanalysis.ai/models/qwen3-8-27b",
+            "details_url": "https://artificialanalysis.ai/models/qwen4-35b-a3b",
             "is_reasoning": true,
             "open_weights": true
           },
-          "model": "Qwen3.8 27B (Xhigh)",
+          "model": "Qwen4 35B A3B (Xhigh)",
           "organization": "Alibaba",
-          "rank": 25,
-          "score": 20.1,
+          "rank": 27,
+          "score": 24.7,
           "score_unit": "index points"
         },
         {
@@ -810,7 +836,7 @@
           },
           "model": "K2 Horizon 375B A23B",
           "organization": "Institute of Foundation Models",
-          "rank": 26,
+          "rank": 28,
           "score": 17.8,
           "score_unit": "index points"
         },
@@ -823,7 +849,7 @@
           },
           "model": "Beam 1.0",
           "organization": "Reflection",
-          "rank": 27,
+          "rank": 29,
           "score": 17.7,
           "score_unit": "index points"
         },
@@ -836,7 +862,7 @@
           },
           "model": "Nemotron 3.5 Super VL",
           "organization": "NVIDIA",
-          "rank": 28,
+          "rank": 30,
           "score": 13.6,
           "score_unit": "index points"
         }
@@ -851,7 +877,7 @@
       "category": "Agentic professional work",
       "description": "1,320 real professional deliverables across 44 occupations (legal briefs, engineering plans, nursing care plans, customer support). Head-to-head Elo scored by Artificial Analysis.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:37Z",
+      "fetched_at": "2026-12-07T07:28:02Z",
       "id": "gdpval_aa",
       "methodology_url": "https://openai.com/index/gdpval/",
       "name": "GDPval-AA",
@@ -895,25 +921,25 @@
         {
           "date": "Sep 2026",
           "metadata": {
-            "ci_lower": -23,
-            "ci_upper": 23
+            "ci_lower": -21,
+            "ci_upper": 21
           },
-          "model": "Claude Sonnet 5.5 (Max, Default Fallback)",
+          "model": "Claude Opus 5.5 (Xhigh, Default Fallback)",
           "organization": "Anthropic",
           "rank": 4,
-          "score": 1838.0,
+          "score": 1839.0,
           "score_unit": "Elo rating"
         },
         {
           "date": "Sep 2026",
           "metadata": {
-            "ci_lower": -22,
-            "ci_upper": 22
+            "ci_lower": -23,
+            "ci_upper": 23
           },
-          "model": "Claude Opus 5.5 (Xhigh, Default Fallback)",
+          "model": "Claude Sonnet 5.5 (Max, Default Fallback)",
           "organization": "Anthropic",
           "rank": 5,
-          "score": 1836.0,
+          "score": 1838.0,
           "score_unit": "Elo rating"
         },
         {
@@ -925,7 +951,7 @@
           "model": "Claude Fable 5.2 (Max, Default Fallback)",
           "organization": "Anthropic",
           "rank": 6,
-          "score": 1827.0,
+          "score": 1830.0,
           "score_unit": "Elo rating"
         },
         {
@@ -937,7 +963,7 @@
           "model": "Qwen4 Max",
           "organization": "Alibaba",
           "rank": 7,
-          "score": 1806.0,
+          "score": 1810.0,
           "score_unit": "Elo rating"
         },
         {
@@ -961,7 +987,7 @@
           "model": "Claude Fable 5.1 (Max, Default Fallback)",
           "organization": "Anthropic",
           "rank": 9,
-          "score": 1767.0,
+          "score": 1768.0,
           "score_unit": "Elo rating"
         },
         {
@@ -973,7 +999,7 @@
           "model": "Claude Fable 5.2 (Xhigh, Default Fallback)",
           "organization": "Anthropic",
           "rank": 10,
-          "score": 1753.0,
+          "score": 1754.0,
           "score_unit": "Elo rating"
         },
         {
@@ -997,7 +1023,7 @@
           "model": "Claude Sonnet 5.5 (Xhigh, Default Fallback)",
           "organization": "Anthropic",
           "rank": 12,
-          "score": 1742.0,
+          "score": 1745.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1009,7 +1035,7 @@
           "model": "Claude Fable 5.1 (Xhigh, Default Fallback)",
           "organization": "Anthropic",
           "rank": 13,
-          "score": 1741.0,
+          "score": 1744.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1033,19 +1059,7 @@
           "model": "Claude Opus 5 (Max)",
           "organization": "Anthropic",
           "rank": 15,
-          "score": 1730.0,
-          "score_unit": "Elo rating"
-        },
-        {
-          "date": "Nov 2026",
-          "metadata": {
-            "ci_lower": -21,
-            "ci_upper": 21
-          },
-          "model": "Claude Fable 5.2 (High, Default Fallback)",
-          "organization": "Anthropic",
-          "rank": 16,
-          "score": 1719.0,
+          "score": 1733.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1056,8 +1070,20 @@
           },
           "model": "Grok 4.7 (High)",
           "organization": "SpaceXAI",
+          "rank": 16,
+          "score": 1719.0,
+          "score_unit": "Elo rating"
+        },
+        {
+          "date": "Nov 2026",
+          "metadata": {
+            "ci_lower": -21,
+            "ci_upper": 21
+          },
+          "model": "Claude Fable 5.2 (High, Default Fallback)",
+          "organization": "Anthropic",
           "rank": 17,
-          "score": 1718.0,
+          "score": 1719.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1069,7 +1095,7 @@
           "model": "Grok 4.7 (Xhigh)",
           "organization": "SpaceXAI",
           "rank": 18,
-          "score": 1716.0,
+          "score": 1719.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1081,7 +1107,7 @@
           "model": "Claude Opus 5.5 (High, Default Fallback)",
           "organization": "Anthropic",
           "rank": 19,
-          "score": 1709.0,
+          "score": 1710.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1093,31 +1119,31 @@
           "model": "Claude Opus 5 (Xhigh)",
           "organization": "Anthropic",
           "rank": 20,
-          "score": 1695.0,
+          "score": 1697.0,
           "score_unit": "Elo rating"
         },
         {
           "date": "Sep 2026",
           "metadata": {
-            "ci_lower": -20,
-            "ci_upper": 20
+            "ci_lower": -19,
+            "ci_upper": 19
           },
           "model": "MiMo-V2.6-Pro",
           "organization": "Xiaomi",
           "rank": 21,
-          "score": 1690.0,
+          "score": 1694.0,
           "score_unit": "Elo rating"
         },
         {
           "date": "Nov 2026",
           "metadata": {
-            "ci_lower": -22,
-            "ci_upper": 22
+            "ci_lower": -24,
+            "ci_upper": 24
           },
           "model": "ERNIE 5.5 Flash Preview",
           "organization": "Baidu",
           "rank": 22,
-          "score": 1687.0,
+          "score": 1691.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1135,13 +1161,13 @@
         {
           "date": "Sep 2026",
           "metadata": {
-            "ci_lower": -19,
-            "ci_upper": 19
+            "ci_lower": -18,
+            "ci_upper": 18
           },
           "model": "Qwen3.8 Max (0902)",
           "organization": "Alibaba",
           "rank": 24,
-          "score": 1675.0,
+          "score": 1678.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1153,7 +1179,7 @@
           "model": "Ling 3.1 Flash 1019",
           "organization": "InclusionAI",
           "rank": 25,
-          "score": 1660.0,
+          "score": 1662.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1165,7 +1191,7 @@
           "model": "Grok 4.6 (Xhigh)",
           "organization": "SpaceXAI",
           "rank": 26,
-          "score": 1659.0,
+          "score": 1661.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1177,7 +1203,7 @@
           "model": "GLM-5.3 (Max)",
           "organization": "Z AI",
           "rank": 27,
-          "score": 1654.0,
+          "score": 1657.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1189,7 +1215,7 @@
           "model": "GLM-5.3-Flash (Max)",
           "organization": "Z AI",
           "rank": 28,
-          "score": 1649.0,
+          "score": 1651.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1201,7 +1227,7 @@
           "model": "Claude Fable 5.1 (High, Default Fallback)",
           "organization": "Anthropic",
           "rank": 29,
-          "score": 1644.0,
+          "score": 1646.0,
           "score_unit": "Elo rating"
         },
         {
@@ -1213,7 +1239,7 @@
           "model": "Qwen3.8-Flash-Next",
           "organization": "Alibaba",
           "rank": 30,
-          "score": 1638.0,
+          "score": 1640.0,
           "score_unit": "Elo rating"
         }
       ],
@@ -1227,7 +1253,7 @@
       "category": "Agentic capability",
       "description": "Artificial Analysis' composite index for tool use, planning, autonomy and complex problem solving. It is an equal-weighted average of GDPval-AA v2 and τ³-Banking, with higher scores indicating stronger overall agentic performance.",
       "error": "SourceWithdrawn: Artificial Analysis no longer published an Agentic Index (its Data API reports 'artificial_analysis_agentic_index' as always null, and the former index page now redirects to the Indexes overview). Tracking GDPval-AA and the Intelligence Index in the meantime.",
-      "fetched_at": "2026-11-30T07:32:38Z",
+      "fetched_at": "2026-12-07T07:28:02Z",
       "id": "aa_agentic_index",
       "methodology_url": "https://artificialanalysis.ai/methodology/capability-indices",
       "name": "Artificial Analysis Agentic Index",
@@ -1242,7 +1268,7 @@
       "category": "Terminal/tool use",
       "description": "Agent performance on real terminal tasks: shell commands, debugging, coding, sysadmin, and multi-step CLI workflows.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:38Z",
+      "fetched_at": "2026-12-07T07:28:03Z",
       "id": "terminal_bench",
       "methodology_url": "https://www.tbench.ai/",
       "name": "Terminal-Bench",
@@ -1696,6 +1722,22 @@
           "score_unit": "% accuracy"
         },
         {
+          "date": "2026-11-16",
+          "metadata": {
+            "accuracy_ci95_half_width": 3.54,
+            "agent": "mini-swe-agent",
+            "agent_org": "SWE-agent",
+            "leaderboard_version": "Terminal-Bench 4.1",
+            "n_trials": 330,
+            "reasoning_effort": "xhigh"
+          },
+          "model": "Qwen4 Max [xhigh]",
+          "organization": "Alibaba",
+          "rank": 29,
+          "score": 45.15,
+          "score_unit": "% accuracy"
+        },
+        {
           "date": "2026-06-09",
           "metadata": {
             "accuracy_ci95_half_width": 3.83,
@@ -1707,24 +1749,8 @@
           },
           "model": "Fable 5 [max]",
           "organization": "Anthropic",
-          "rank": 29,
-          "score": 44.85,
-          "score_unit": "% accuracy"
-        },
-        {
-          "date": "2026-09-01",
-          "metadata": {
-            "accuracy_ci95_half_width": 3.61,
-            "agent": "Claude Code",
-            "agent_org": "Anthropic",
-            "leaderboard_version": "Terminal-Bench 4.1",
-            "n_trials": 330,
-            "reasoning_effort": "low"
-          },
-          "model": "Fable 5.1 [low]",
-          "organization": "Anthropic",
           "rank": 30,
-          "score": 43.33,
+          "score": 44.85,
           "score_unit": "% accuracy"
         }
       ],
@@ -1738,7 +1764,7 @@
       "category": "Browser/web research",
       "description": "Hard web-browsing questions requiring persistent search, source inspection, and concise verified answers.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:40Z",
+      "fetched_at": "2026-12-07T07:28:05Z",
       "id": "browsecomp",
       "methodology_url": "https://openai.com/index/browsecomp/",
       "name": "BrowseComp",
@@ -1762,7 +1788,7 @@
           "metadata": {
             "benchlm_slug": "gpt-5-6-sol",
             "context_window": "1.05M",
-            "overall_score": 73.2,
+            "overall_score": 73.3,
             "source_type": "Proprietary"
           },
           "model": "GPT-5.6 Sol",
@@ -1776,7 +1802,7 @@
           "metadata": {
             "benchlm_slug": "kimi-3-1-pro",
             "context_window": "1.05M",
-            "overall_score": 69.8,
+            "overall_score": 69.6,
             "source_type": "Open Weight"
           },
           "model": "Kimi K3.1 Pro",
@@ -1832,7 +1858,7 @@
           "metadata": {
             "benchlm_slug": "kimi-k3",
             "context_window": "1.05M",
-            "overall_score": 65.4,
+            "overall_score": 65.2,
             "source_type": "Open Weight"
           },
           "model": "Kimi K3",
@@ -1888,7 +1914,7 @@
           "metadata": {
             "benchlm_slug": "gpt-5-4-pro",
             "context_window": "1.05M",
-            "overall_score": 68.2,
+            "overall_score": 68.3,
             "source_type": "Proprietary"
           },
           "model": "GPT-5.4 Pro",
@@ -1930,7 +1956,7 @@
           "metadata": {
             "benchlm_slug": "gpt-5-6-terra",
             "context_window": "1.05M",
-            "overall_score": 66,
+            "overall_score": 66.1,
             "source_type": "Proprietary"
           },
           "model": "GPT-5.6 Terra",
@@ -1945,7 +1971,7 @@
             "benchlm_slug": "ernie-5-5-flash-preview",
             "context_window": "1M",
             "overall_score": null,
-            "source_type": "Pending"
+            "source_type": "Open Weight"
           },
           "model": "ERNIE 5.5 Flash Preview",
           "organization": "Baidu",
@@ -1958,7 +1984,7 @@
           "metadata": {
             "benchlm_slug": "ornith-1-5-397b",
             "context_window": "262K",
-            "overall_score": 63,
+            "overall_score": 63.2,
             "source_type": "Open Weight"
           },
           "model": "Ornith-1.5-397B",
@@ -1972,7 +1998,7 @@
           "metadata": {
             "benchlm_slug": "claude-sonnet-5",
             "context_window": "1M",
-            "overall_score": 61.2,
+            "overall_score": 61.3,
             "source_type": "Proprietary"
           },
           "model": "Claude Sonnet 5",
@@ -1986,7 +2012,7 @@
           "metadata": {
             "benchlm_slug": "mistral-large-4",
             "context_window": "1M",
-            "overall_score": 56.4,
+            "overall_score": 56.7,
             "source_type": "Open Weight"
           },
           "model": "Mistral Large 4",
@@ -2000,7 +2026,7 @@
           "metadata": {
             "benchlm_slug": "gpt-5-5",
             "context_window": "1M",
-            "overall_score": 69.2,
+            "overall_score": 69.1,
             "source_type": "Proprietary"
           },
           "model": "GPT-5.5",
@@ -2014,7 +2040,7 @@
           "metadata": {
             "benchlm_slug": "claude-opus-4-8",
             "context_window": "1M",
-            "overall_score": 66.6,
+            "overall_score": 66.7,
             "source_type": "Proprietary"
           },
           "model": "Claude Opus 4.8",
@@ -2042,7 +2068,7 @@
           "metadata": {
             "benchlm_slug": "minimax-m3",
             "context_window": "1M",
-            "overall_score": 51.9,
+            "overall_score": 51.7,
             "source_type": "Open Weight"
           },
           "model": "MiniMax M3",
@@ -2056,7 +2082,7 @@
           "metadata": {
             "benchlm_slug": "deepseek-v4-pro",
             "context_window": "1M",
-            "overall_score": 61.6,
+            "overall_score": 61.7,
             "source_type": "Open Weight"
           },
           "model": "DeepSeek V4 Pro",
@@ -2070,7 +2096,7 @@
           "metadata": {
             "benchlm_slug": "gpt-5-6-luna",
             "context_window": "1.05M",
-            "overall_score": 60.3,
+            "overall_score": 60.6,
             "source_type": "Proprietary"
           },
           "model": "GPT-5.6 Luna",
@@ -2084,7 +2110,7 @@
           "metadata": {
             "benchlm_slug": "dots3-note-preview",
             "context_window": "512K",
-            "overall_score": 59.7,
+            "overall_score": 59.5,
             "source_type": "Open Weight"
           },
           "model": "dots3-note Preview",
@@ -2126,7 +2152,7 @@
           "metadata": {
             "benchlm_slug": "sage-a1-5",
             "context_window": "262K",
-            "overall_score": 55,
+            "overall_score": 54.9,
             "source_type": "Open Weight"
           },
           "model": "Sage-A1.5",
@@ -2174,7 +2200,7 @@
       "category": "Computer use",
       "description": "Open-ended GUI/computer-use tasks in real desktop environments across apps and workflows.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:40Z",
+      "fetched_at": "2026-12-07T07:28:05Z",
       "id": "osworld_verified",
       "methodology_url": "https://github.com/xlang-ai/OSWorld",
       "name": "OSWorld-Verified",
@@ -2580,7 +2606,7 @@
       "category": "Long-context reasoning",
       "description": "Long-context reasoning and retrieval benchmark testing whether models can use extended context windows across diverse task types. Sourced directly from the official leaderboard.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:41Z",
+      "fetched_at": "2026-12-07T07:28:05Z",
       "id": "longbench_v2",
       "methodology_url": "https://arxiv.org/abs/2412.15204",
       "name": "LongBench v2",
@@ -2908,7 +2934,7 @@
       "category": "Writing preference",
       "description": "Human-preference arena ratings for text models, used here as a pragmatic proxy for prose and style quality.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:41Z",
+      "fetched_at": "2026-12-07T07:28:06Z",
       "id": "lmarena_text_style",
       "methodology_url": "https://arena.ai/",
       "name": "LMArena Text",
@@ -3374,7 +3400,7 @@
       "category": "Local inference",
       "description": "Best general-capability open-weight models under 10 billion parameters, ranked by the HF Open LLM Leaderboard 2 composite score. The composite averages six standardised benchmarks: IFEval (can the model follow precise, verifiable instructions?), BBH (multi-step reasoning across 23 challenging BIG-Bench Hard tasks), MATH Lvl 5 (competition-level mathematics at AMC/AIME difficulty), GPQA (graduate-level science questions written by PhD researchers), MUSR (multi-step soft reasoning over long narratives), and MMLU-PRO (expert professional knowledge across 14 domains). These rankings reflect general academic capability, not task-specific tuning — a high score means the model is broadly capable. Runnable on a laptop GPU or Apple Silicon. Rankings cover only models submitted to the leaderboard; very new releases may appear after community or lab submission.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:41Z",
+      "fetched_at": "2026-12-07T07:28:06Z",
       "id": "hf_local_under10b",
       "methodology_url": "https://huggingface.co/docs/leaderboards/en/open_llm_leaderboard/about",
       "name": "Local models < 10B",
@@ -3570,7 +3596,7 @@
       "category": "Local inference",
       "description": "Best general-capability open-weight models in the 10–20 billion parameter range, ranked by the HF Open LLM Leaderboard 2 composite score. The composite averages six standardised benchmarks: IFEval (can the model follow precise, verifiable instructions?), BBH (multi-step reasoning across 23 challenging BIG-Bench Hard tasks), MATH Lvl 5 (competition-level mathematics at AMC/AIME difficulty), GPQA (graduate-level science questions written by PhD researchers), MUSR (multi-step soft reasoning over long narratives), and MMLU-PRO (expert professional knowledge across 14 domains). These rankings reflect general academic capability, not task-specific tuning — a high score means the model is broadly capable. Runnable on a single consumer GPU with 16–24 GB VRAM. Rankings cover only models submitted to the leaderboard; very new releases may appear after community or lab submission.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:42Z",
+      "fetched_at": "2026-12-07T07:28:07Z",
       "id": "hf_local_10to20b",
       "methodology_url": "https://huggingface.co/docs/leaderboards/en/open_llm_leaderboard/about",
       "name": "Local models 10–20B",
@@ -3766,7 +3792,7 @@
       "category": "Local inference",
       "description": "Best coding-capable open-weight models under 10 billion parameters, ranked by BigCodeBench Instruct score. BigCodeBench tests 1,140 practical coding tasks that require calling real Python libraries (NumPy, pandas, requests, PIL, and 130+ others) — significantly harder than classic HumanEval because tasks demand multi-library orchestration, not just pattern completion. The Instruct split used for ranking evaluates models on natural-language coding instructions, mirroring how developers actually prompt models. The Complete split (docstring prompts) score is shown as a secondary note. Runnable on a laptop GPU or Apple Silicon; coding-focused scores complement the general-capability HF LLB2 ranking.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:43Z",
+      "fetched_at": "2026-12-07T07:28:08Z",
       "id": "bigcodebench_under10b",
       "methodology_url": "https://bigcodebench.github.io/",
       "name": "Local coding < 10B",
@@ -3902,7 +3928,7 @@
       "category": "Local inference",
       "description": "Best coding-capable open-weight models in the 10–20 billion parameter range, ranked by BigCodeBench Instruct score. BigCodeBench tests 1,140 practical coding tasks that require calling real Python libraries (NumPy, pandas, requests, PIL, and 130+ others) — significantly harder than classic HumanEval because tasks demand multi-library orchestration, not just pattern completion. The Instruct split used for ranking evaluates models on natural-language coding instructions, mirroring how developers actually prompt models. The Complete split (docstring prompts) score is shown as a secondary note. Runnable on a single consumer GPU with 16–24 GB VRAM; coding-focused scores complement the general-capability HF LLB2 ranking.",
       "error": null,
-      "fetched_at": "2026-11-30T07:32:43Z",
+      "fetched_at": "2026-12-07T07:28:08Z",
       "id": "bigcodebench_10to20b",
       "methodology_url": "https://bigcodebench.github.io/",
       "name": "Local coding 10–20B",
@@ -4036,7 +4062,7 @@
       "warning": null
     }
   ],
-  "generated_at": "2026-11-30T07:32:37Z",
+  "generated_at": "2026-12-07T07:28:01Z",
   "notes": [
     "If a source parser fails, the dashboard marks that benchmark as failed rather than silently fabricating data.",
     "Public benchmark rows often combine model + scaffold + settings. Treat them as model-selection signals, not absolute truth.",
